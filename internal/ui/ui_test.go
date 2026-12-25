@@ -277,6 +277,21 @@ func TestWrapperView_LeavesWindowTitleEmptyWhenDisabled(t *testing.T) {
 	assert.Empty(t, view.WindowTitle)
 }
 
+func TestWrapperView_ResumesTheCurrentWorkspaceUntilTheUserQuits(t *testing.T) {
+	ctx := test.NewTestContext(test.NewTestCommandRunner(t))
+	ctx.ResumeCommand = []string{"jjui", "-n", "5"}
+	ctx.Location, ctx.WorkingDirectory = "/repo", "/repo/sub"
+	w := &wrapper{ui: NewUI(ctx)}
+	assert.Equal(t, &tea.ProgramResume{Args: []string{"jjui", "-n", "5", "/repo"}, Dir: "/repo/sub"}, w.View().ProgramResume)
+
+	ctx.ChangeWorkspace("/other")
+	w.ui.HandleIntent(intents.Suspend{})
+	assert.Equal(t, &tea.ProgramResume{Args: []string{"jjui", "-n", "5", "/other"}, Dir: "/repo/sub"}, w.View().ProgramResume)
+
+	w.ui.HandleIntent(intents.Quit{})
+	assert.Nil(t, w.View().ProgramResume)
+}
+
 func TestWrapperView_ForwardsCursorFromRenderedFrame(t *testing.T) {
 	commandRunner := test.NewTestCommandRunner(t)
 	ctx := test.NewTestContext(commandRunner)

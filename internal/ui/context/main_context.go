@@ -30,6 +30,7 @@ type MainContext struct {
 	DefaultRevset    string
 	CurrentRevset    string
 	Histories        *config.Histories
+	ResumeCommand    []string // jjui and its flags, without the location
 	ScriptVM         *lua.LState
 	TerminalWidth    int
 	TerminalHeight   int

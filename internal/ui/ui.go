@@ -67,6 +67,7 @@ type Model struct {
 	width            int
 	height           int
 	splitContainer   *split.SplitContainer
+	quitting         bool
 
 	// mode2031Supported is set when the terminal confirms it supports
 	// mode 2031 push. Once true, the OSC 11 polling loop stops.
@@ -576,6 +577,8 @@ func (m *Model) HandleIntent(intent intents.Intent) (tea.Cmd, bool) {
 
 	// --- Quit / Suspend ---
 	case intents.Quit:
+		// only when the user quits: after SIGTERM the terminal still needs the resume command
+		m.quitting = true
 		return common.Quit(), true
 	case intents.Suspend:
 		return common.Suspend(), true
@@ -829,6 +832,12 @@ func (w *wrapper) View() tea.View {
 	}
 	v.AltScreen = true
 	v.ReportFocus = true
+	if ctx := w.ui.context; !w.ui.quitting {
+		v.ProgramResume = &tea.ProgramResume{
+			Args: append(slices.Clip(ctx.ResumeCommand), ctx.Location),
+			Dir:  ctx.WorkingDirectory,
+		}
+	}
 	v.MouseMode = tea.MouseModeCellMotion
 	if !config.Current.UI.MouseSupport {
 		v.MouseMode = tea.MouseModeNone

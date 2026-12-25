@@ -116,6 +116,10 @@ func run() int {
 		}
 	}
 
+	// a child with the token could be brought back in place of jjui
+	resumeToken := os.Getenv(ansi.ProgramResumeTokenEnv)
+	os.Unsetenv(ansi.ProgramResumeTokenEnv)
+
 	rootCmd := exec.Command("jj", "root", "--color=always")
 	rootCmd.Dir = location
 	output, err := rootCmd.Output()
@@ -141,6 +145,11 @@ func run() int {
 
 	appContext := context.NewAppContext(rootLocation, askpassServer)
 	defer appContext.Histories.Flush()
+	program := os.Args[0]
+	if filepath.Base(program) != program {
+		program, _ = filepath.Abs(program)
+	}
+	appContext.ResumeCommand = append([]string{program}, os.Args[1:len(os.Args)-flag.NArg()]...)
 
 	if output, err := config.LoadConfigFile(); err == nil {
 		if err := config.Current.Load(string(output), config.GetConfigDir()); err != nil {
@@ -236,7 +245,8 @@ func run() int {
 	}
 	appContext.CurrentRevset = appContext.DefaultRevset
 
-	p := tea.NewProgram(ui.New(appContext), tea.WithInput(os.Stdin))
+	p := tea.NewProgram(ui.New(appContext), tea.WithInput(os.Stdin),
+		tea.WithEnvironment(append(os.Environ(), ansi.ProgramResumeTokenEnv+"="+resumeToken)))
 	stopThemeReload := watchThemeReloadSignals(p)
 	defer stopThemeReload()
 	if config.Current.AskpassEnabled() {

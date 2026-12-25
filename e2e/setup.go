@@ -24,7 +24,7 @@ func startJJUITest(t *testing.T, want string) (*testRepo, *ptySession, context.C
 
 func startJJUITestWithRepo(t *testing.T, jjuiBin string, repo *testRepo, want string) (*ptySession, context.Context) {
 	t.Helper()
-	session, ctx := startJJUIProcessAt(t, jjuiBin, repo.Path(), repo.Env())
+	session, ctx := startJJUIProcessAt(t, []string{jjuiBin, repo.Path()}, repo.Path(), repo.Env())
 	if _, err := session.WaitForScreen(ctx, func(screen []string) bool {
 		return screenContains(screen, want)
 	}); err != nil {
@@ -34,7 +34,7 @@ func startJJUITestWithRepo(t *testing.T, jjuiBin string, repo *testRepo, want st
 	return session, ctx
 }
 
-func startJJUIProcessAt(t *testing.T, jjuiBin, repo string, env []string) (*ptySession, context.Context) {
+func startJJUIProcessAt(t *testing.T, command []string, repo string, env []string) (*ptySession, context.Context) {
 	t.Helper()
 
 	term, err := ghostty.NewTerminal(ghostty.WithSize(100, 30))
@@ -43,7 +43,7 @@ func startJJUIProcessAt(t *testing.T, jjuiBin, repo string, env []string) (*ptyS
 	}
 	t.Cleanup(func() { term.Close() })
 
-	session, err := startPTY(term, []string{jjuiBin, repo}, repo, env, 100, 30)
+	session, err := startPTY(term, command, repo, env, 100, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -408,7 +408,7 @@ func (h *Harness) Start(want string) {
 
 func (h *Harness) StartProcess() {
 	h.t.Helper()
-	h.session, h.ctx = startJJUIProcessAt(h.t, h.bin, h.repo.Path(), h.repo.Env())
+	h.session, h.ctx = startJJUIProcessAt(h.t, []string{h.bin, h.repo.Path()}, h.repo.Path(), h.repo.Env())
 }
 
 func (h *Harness) Key(name string) {
